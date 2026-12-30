@@ -18,7 +18,8 @@ export async function GET(request: Request) {
   response.cookies.set("valora-delegate", session, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    // Sign-in starts from an emailed link; browsers withhold "strict" cookies there.
+    sameSite: "lax",
     path: "/",
     maxAge: 30 * 24 * 60 * 60,
   });

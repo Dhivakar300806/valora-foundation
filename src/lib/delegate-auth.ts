@@ -31,7 +31,8 @@ export async function setDelegateSession(email: string) {
   (await cookies()).set(cookieName, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    // Sign-in starts from an emailed link; browsers withhold "strict" cookies there.
+    sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL / 1000,
   });

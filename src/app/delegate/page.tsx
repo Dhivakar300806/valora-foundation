@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ArrowUpRight, CalendarDays, MapPin, QrCode, FileText } from "lucide-react";
 import { requireDelegatePage } from "@/lib/delegate-auth";
 import { repository } from "@/lib/repository";
+import { DomainError } from "@/lib/domain";
 import { getEvent, eventDate } from "@/data/events";
 import { DelegateLogoutButton } from "@/components/delegate-logout-button";
 import { DelegateDocumentForm } from "@/components/delegate-document-form";
@@ -30,7 +31,14 @@ export default async function DelegateDashboard() {
     views
       .filter((v) => v.allocation)
       .map(async (v) => {
-        const gsession = await repo.committeeSession(v.registration.event_id, v.allocation!.committee_id);
+        // A committee removed from the event must not take down the whole dashboard.
+        const gsession = await repo
+          .committeeSession(v.registration.event_id, v.allocation!.committee_id)
+          .catch((e) => {
+            if (e instanceof DomainError && e.code === "NOT_FOUND") return null;
+            throw e;
+          });
+        if (!gsession) return null;
         const ownDocs = (state.documents ?? []).filter(
           (d) => d.registration_id === v.registration.registration_id
         );
@@ -124,7 +132,7 @@ export default async function DelegateDashboard() {
                       </div>
                     )}
                     {v.allocation && (() => {
-                      const panel = committeePanels.find((p) => p.registrationId === v.registration.registration_id);
+                      const panel = committeePanels.find((p) => p?.registrationId === v.registration.registration_id);
                       if (!panel) return null;
                       const { gsession, ownDocs, position } = panel;
                       return (
