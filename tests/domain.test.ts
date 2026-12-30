@@ -15,13 +15,14 @@ import {
   type Runtime,
 } from "../src/lib/domain";
 import type { FoundationEvent, RegistrationInput } from "../src/lib/models";
+const mun = events.find((e) => e.id === "valora-mun-2026")!;
 const now = "2026-10-03T14:00:00.000Z";
 const runtime: Runtime = {
   uuid: randomUUID,
   token: () => randomBytes(32).toString("hex"),
   now: () => now,
 };
-function input(n: number, event = events[0]): RegistrationInput {
+function input(n: number, event = mun): RegistrationInput {
   return {
     event_id: event.id,
     name: "Delegate " + n,
@@ -130,8 +131,8 @@ test("unverified registrations cannot allocate; payment confirmation is required
 });
 test("full committee falls back to next preference, then manual allocation", () => {
   const e: FoundationEvent = {
-      ...events[0],
-      categories: events[0].categories.map((c) => ({
+      ...mun,
+      categories: mun.categories.map((c) => ({
         ...c,
         capacity: 1,
         portfolios: ["Only place"],
@@ -157,7 +158,7 @@ test("all 180 portfolios are unique and preference capacity remains bounded", ()
   for (let n = 1; n <= 181; n++) {
     const offset = n <= 90 ? 0 : 3;
     const i = input(n);
-    i.preferences = events[0].categories
+    i.preferences = mun.categories
       .slice(offset, offset + 3)
       .map((c) => c.id);
     const v = createRegistration(s, i, events, runtime, "form");
@@ -170,7 +171,7 @@ test("all 180 portfolios are unique and preference capacity remains bounded", ()
     180
   );
   assert.equal(new Set(s.credentials.map((c) => c.credential_id)).size, 180);
-  for (const c of events[0].categories)
+  for (const c of mun.categories)
     assert.equal(
       s.allocations.filter((a) => a.committee_id === c.id).length,
       c.capacity
@@ -264,21 +265,21 @@ test("revoked and expired E-IDs cannot verify as active; secure token is mandato
 });
 test("matrix edits apply to the next allocation and cannot remove occupied portfolios", () => {
   const s = emptyState();
-  updateMatrix(s, events[0], "who", ["Alpha", "Beta"], 2, runtime, "admin");
+  updateMatrix(s, mun, "who", ["Alpha", "Beta"], 2, runtime, "admin");
   const v = createRegistration(s, input(1), events, runtime, "form");
   assert.equal(
     verify(s, v.registration.registration_id).allocation!.portfolio,
     "Alpha"
   );
   assert.throws(
-    () => updateMatrix(s, events[0], "who", ["Beta"], 1, runtime, "admin"),
+    () => updateMatrix(s, mun, "who", ["Beta"], 1, runtime, "admin"),
     /occupied/
   );
   assert.throws(
     () =>
       updateMatrix(
         s,
-        events[0],
+        mun,
         "who",
         ["Alpha", "Alpha"],
         2,
@@ -290,7 +291,7 @@ test("matrix edits apply to the next allocation and cannot remove occupied portf
 });
 test("participant identity spans future events without sharing capacity", () => {
   const future: FoundationEvent = {
-    ...events[0],
+    ...mun,
     id: "future-event",
     slug: "future-event",
     idPrefix: "VF27",

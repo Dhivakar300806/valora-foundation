@@ -25,6 +25,12 @@ export async function buildEmail(
   };
   const footer =
     '<p style="font-size:12px;color:#75756d;margin-top:28px">Knowledge. Growth. Empathy.<br>Valora Foundation</p>';
+  const portalUrl = origin + "/delegate/login";
+  const portal = !volunteerCredential && message.registration_id
+    ? `<p style="font-size:14px;line-height:1.8">Track your registration, allocation and documents in your delegate dashboard. Sign in with this email address, no password needed.<br><a href="${escapeHtml(portalUrl)}" style="color:#650b25;font-weight:600">Open your delegate dashboard</a></p>`
+    : "";
+  if (portal)
+    mail.text = `${message.body}\n\nYour delegate dashboard (sign in with this email address): ${portalUrl}`;
   if (volunteerCredential && token) {
     const cardUrl = origin + "/volunteer/id/" + encodeURIComponent(token),
       verifyUrl = origin + "/volunteer/verify/" + encodeURIComponent(volunteerCredential.volunteer_id) + "?token=" + encodeURIComponent(token),
@@ -66,7 +72,7 @@ export async function buildEmail(
       date
     )}</td></tr></table><p><a href="${escapeHtml(
       cardUrl
-    )}" style="display:inline-block;background:#650b25;color:white;text-decoration:none;padding:14px 22px">View &amp; print your E-card</a></p><p style="font-size:13px;color:#666;line-height:1.8">Your digital E-card is attached. Save it to your phone and bring it to the event. Keep the private card link safe. The QR lets organisers verify your name and allocation.</p><img src="cid:valora-ecard" alt="Your Valora delegate E-card" width="440" style="width:100%;max-width:440px;height:auto;display:block">${footer}</div></div></div>`;
+    )}" style="display:inline-block;background:#650b25;color:white;text-decoration:none;padding:14px 22px">View &amp; print your E-card</a></p><p style="font-size:13px;color:#666;line-height:1.8">Your digital E-card is attached. Save it to your phone and bring it to the event. Keep the private card link safe. The QR lets organisers verify your name and allocation.</p><img src="cid:valora-ecard" alt="Your Valora delegate E-card" width="440" style="width:100%;max-width:440px;height:auto;display:block">${portal}${footer}</div></div></div>`;
     mail.attachments = [
       {
         filename: `${credential.credential_id}-ecard.png`,
@@ -79,6 +85,6 @@ export async function buildEmail(
   } else
     mail.html = `<div style="max-width:580px;padding:30px;background:#f8f7f2;font-family:Arial,sans-serif"><h1 style="font-family:Georgia,serif;color:#650b25;font-size:26px;font-weight:400">Valora Foundation</h1><div style="font-size:14px;line-height:1.8;white-space:pre-line">${escapeHtml(
       message.body
-    )}</div>${footer}</div>`;
+    )}</div>${portal}${footer}</div>`;
   return mail;
 }

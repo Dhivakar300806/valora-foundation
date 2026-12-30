@@ -6,8 +6,9 @@ import { emptyState, createRegistration, createDelegationRegistrations, settleGa
 import { verifyHmac, checkoutSignature } from "../src/lib/razorpay-signatures";
 import { checkoutRegistrationSchema } from "../src/lib/validation";
 
+const mun = events.find((e) => e.id === "valora-mun-2026")!;
 const runtime: Runtime = { uuid: randomUUID, token: () => randomBytes(32).toString("hex"), now: () => "2026-10-04T12:00:00Z" };
-const input = {event_id: events[0].id, name: "Test Delegate", institution: "Test School", class: "10", email: "payment@example.org", phone: "+919000000000", experience: "Beginner" as const, preferences: ["who", "unga", "unhrc"], payment_reference: "", payment_confirmation: false, form_response_id: "razorpay:order_Test123", additional_fields: {gateway_order_id: "order_Test123", payment_provider: "razorpay"}};
+const input = {event_id: mun.id, name: "Test Delegate", institution: "Test School", class: "10", email: "payment@example.org", phone: "+919000000000", experience: "Beginner" as const, preferences: ["who", "unga", "unhrc"], payment_reference: "", payment_confirmation: false, form_response_id: "razorpay:order_Test123", additional_fields: {gateway_order_id: "order_Test123", payment_provider: "razorpay"}};
 const payment = { id: "pay_Test123", order_id: "order_Test123", amount: 99900, currency: "INR", status: "captured" };
 function setup() { const state = emptyState(); createRegistration(state, input, events, runtime, "website-checkout"); return state; }
 
@@ -79,7 +80,7 @@ test("a different captured payment cannot replace the settled reference", () => 
   assert.throws(() => settleGatewayPayment(state, {...payment, id: "pay_Other"}, events, runtime, "https://valora.example"), /different payment/);
 });
 test("paid delegates whose chosen committees are full await manual allocation", () => {
-  const state = setup(); state.matrices[events[0].id] = events[0].categories.map(c => ({...c, capacity: 0}));
+  const state = setup(); state.matrices[mun.id] = mun.categories.map(c => ({...c, capacity: 0}));
   const result = settleGatewayPayment(state, payment, events, runtime, "https://valora.example");
   assert.equal(result.registration.payment_status, "PAYMENT_VERIFIED");
   assert.equal(result.registration.registration_status, "MANUAL_ALLOCATION_REQUIRED");
@@ -104,6 +105,9 @@ test("registration confirmation contains details without credentials and explici
     assert.equal(envelope.credential, undefined);
     const mail = await buildEmail(envelope, "https://valora.example", "events@valora.example");
     assert.equal(mail.attachments, undefined);
+    assert.match(String(mail.text), /https:\/\/valora\.example\/delegate\/login/);
+    assert.match(String(mail.html), /href="https:\/\/valora\.example\/delegate\/login"/);
+    assert.match(envelope.message.body, /14 November 2026/);
     assert.match(envelope.message.body, /Test School/);
     assert.match(envelope.message.body, /E-ID card will be sent separately/);
   }

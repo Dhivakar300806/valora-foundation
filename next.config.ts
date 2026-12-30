@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+const contentSecurityPolicy = (extraImages = "") =>
+  `default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com ${
+              process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
+            }; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com${extraImages}; font-src 'self'; connect-src 'self' https://*.razorpay.com; frame-src https://*.razorpay.com https://my.spline.design; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`;
 const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
@@ -19,10 +23,15 @@ const config: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com ${
-              process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
-            }; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com; font-src 'self'; connect-src 'self' https://*.razorpay.com; frame-src https://*.razorpay.com https://my.spline.design; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
+            value: contentSecurityPolicy(),
           },
+        ],
+      },
+      {
+        // Delegates link their own profile photo from any HTTPS host.
+        source: "/delegate",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy(" https:") },
         ],
       },
       {

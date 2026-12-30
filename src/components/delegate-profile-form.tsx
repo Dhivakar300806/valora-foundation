@@ -18,7 +18,7 @@ export function DelegateProfileForm({ bio, photo }: { bio?: string; photo?: stri
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bio: fields.get("bio"), photo: fields.get("photo") || undefined }),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(data.error);
       setOpen(false);
       router.refresh();

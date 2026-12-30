@@ -3,7 +3,8 @@ import { sameOrigin, errorResponse, rate } from "@/lib/http";
 import { repository } from "@/lib/repository";
 import { requirePoSession } from "@/lib/po-auth";
 import { DomainError } from "@/lib/domain";
-import { saveUploadBytes, MAX_UPLOAD_BYTES, ALLOWED_MIMETYPES } from "@/lib/upload-storage";
+import { saveUploadBytes, ALLOWED_MIMETYPES } from "@/lib/upload-storage";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0)
       throw new DomainError("MISSING_FILE", "Attach a receipt file.", 400);
-    if (file.size > MAX_UPLOAD_BYTES) throw new DomainError("TOO_LARGE", "Files must be 8MB or smaller.", 413);
+    if (file.size > MAX_UPLOAD_BYTES) throw new DomainError("TOO_LARGE", `Files must be ${MAX_UPLOAD_LABEL} or smaller.`, 413);
     if (!ALLOWED_MIMETYPES.includes(file.type))
       throw new DomainError("FILE_TYPE", "Use a PDF, Word, image or text file.", 415);
     const meta = await repo.recordUpload({

@@ -14,8 +14,9 @@ export async function GET(
     if (!/^[a-f0-9]{64}$/.test(token))
       throw new DomainError("NOT_FOUND", "Certificate not found.", 404);
     const credential = await repository().verify(token);
-    if (!credential || credential.status !== "ACTIVE")
-      throw new DomainError("INVALID_CREDENTIAL", "This E-ID is invalid, revoked or expired.", 404);
+    // E-IDs expire when the event ends, which is when certificates are needed.
+    if (!credential || credential.status === "REVOKED")
+      throw new DomainError("INVALID_CREDENTIAL", "This E-ID is invalid or revoked.", 404);
     const certificate = await renderCertificate(credential);
     return new NextResponse(new Uint8Array(certificate), {
       headers: {

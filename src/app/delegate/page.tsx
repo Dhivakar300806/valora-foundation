@@ -158,7 +158,8 @@ export default async function DelegateDashboard() {
                                 {d.fileId && (
                                   <a href={`/api/files/${d.fileId}`} className="text-link">{d.fileName ?? "file"}</a>
                                 )}
-                                <span className="status-badge">{d.status}</span>
+                                <span className="status-badge">{statusLabel(d.status)}</span>
+                                {d.feedback && <p className="delegate-doc-feedback">Feedback: {d.feedback}</p>}
                               </div>
                             ))}
                           </div>

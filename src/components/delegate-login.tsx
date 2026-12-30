@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowRight, Mail } from "lucide-react";
+import Link from "next/link";
 import { Button } from "./ui/button";
 export function DelegateLogin() {
   const [error, setError] = useState(""),
@@ -17,7 +18,7 @@ export function DelegateLogin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: fields.get("email") }),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(data.error);
       setSent(true);
     } catch (err) {
@@ -36,8 +37,20 @@ export function DelegateLogin() {
         <h1>Almost there.</h1>
         <p>
           If that email is registered with Valora, a sign-in link is on its
-          way. It expires in 15 minutes.
+          way. It works for 1 hour.
         </p>
+        <p>
+          <strong>Nothing after a few minutes?</strong> Check your spam folder,
+          and make sure you used the same email you registered with. If you
+          registered through maduratravel.com, the organisers need to add your
+          registration here before you can sign in.{" "}
+          <Link className="text-link" href="/mun#contact">
+            Contact the organisers
+          </Link>
+        </p>
+        <Button type="button" onClick={() => setSent(false)}>
+          Try again or use another email
+        </Button>
       </div>
     );
   return (

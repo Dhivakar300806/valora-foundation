@@ -219,6 +219,12 @@ export function audit(
     detail,
   });
 }
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2027-01-08T15:30:00+05:30" -> "8 January 2027", as written in the event's own time zone. */
+function emailDate(iso: string) {
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+  return `${day} ${months[month - 1]} ${year}`;
+}
 function email(
   state: DomainState,
   runtime: Runtime,
@@ -340,7 +346,7 @@ export function createRegistration(
     "registration:" + registration.registration_id,
     participant.email,
     `${event.shortTitle}: registration received`,
-    `Hello ${participant.name},\n\nWe have received your registration for ${event.title}. Your payment is pending confirmation. Your registration reference is ${registration.registration_id}.\n\nName: ${participant.name}\nInstitution: ${participant.institution}\nClass / grade: ${participant.class}\nEmail: ${participant.email}\nPhone: ${participant.phone}\nExperience: ${participant.experience}\nPreferences: ${registration.preferences.map(id => event.categories.find(c => c.id === id)?.name ?? id).join(", ")}\nEvent date: ${event.date}\nVenue: ${event.venue}. Your E-ID card will be sent separately to this email address at a later date.\n\nValora Foundation`,
+    `Hello ${participant.name},\n\nWe have received your registration for ${event.title}. Your payment is pending confirmation. Your registration reference is ${registration.registration_id}.\n\nName: ${participant.name}\nInstitution: ${participant.institution}\nClass / grade: ${participant.class}\nEmail: ${participant.email}\nPhone: ${participant.phone}\nExperience: ${participant.experience}\nPreferences: ${registration.preferences.map(id => event.categories.find(c => c.id === id)?.name ?? id).join(", ")}\nEvent date: ${emailDate(event.date)}\nVenue: ${event.venue}. Your E-ID card will be sent separately to this email address at a later date.\n\nValora Foundation`,
     { registration_id: registration.registration_id }
   );
   return view(state, registration.registration_id);
@@ -421,7 +427,7 @@ function allocatedMail(
       credential.credential_id
     }\n\nOpen and print your delegate card: ${appUrl}/id/${
       credential.token
-    }\n\nEvent: ${event.title}\nDate: ${event.date}\nVenue: ${
+    }\n\nEvent: ${event.title}\nDate: ${emailDate(event.date)}\nVenue: ${
       event.venue
     }\n\nKeep this private link safe. Your QR shares only the name and event allocation needed for verification.\n\nValora Foundation`,
     { registration_id: id, credential_version: credential.version }
@@ -431,7 +437,7 @@ function registrationConfirmedMail(state: DomainState, id: string, event: Founda
   const v = view(state, id);
   email(state, runtime, `confirmed:${id}`, v.participant.email,
     `${event.shortTitle}: registration confirmed`,
-    `Hello ${v.participant.name},\n\nYour payment has been verified and your registration is confirmed.\nRegistration reference: ${id}\nName: ${v.participant.name}\nInstitution: ${v.participant.institution}\nClass / grade: ${v.participant.class}\nEmail: ${v.participant.email}\nPhone: ${v.participant.phone}\nExperience: ${v.participant.experience}\nPreferences: ${v.registration.preferences.map(key => event.categories.find(c => c.id === key)?.name ?? key).join(", ")}\nPayment reference: ${v.registration.payment_reference}\nDelegate fee: ${event.currency} ${event.fee}\n${v.allocation ? `Committee / category: ${v.allocation.committee}\nPortfolio: ${v.allocation.portfolio}` : "Allocation: pending organiser review"}\nEvent: ${event.title}\nDate: ${event.date}\nVenue: ${event.venue}\n\nYour E-ID card will be sent separately to this email address at a later date. No E-ID card has been issued with this confirmation.\n\nValora Foundation`,
+    `Hello ${v.participant.name},\n\nYour payment has been verified and your registration is confirmed.\nRegistration reference: ${id}\nName: ${v.participant.name}\nInstitution: ${v.participant.institution}\nClass / grade: ${v.participant.class}\nEmail: ${v.participant.email}\nPhone: ${v.participant.phone}\nExperience: ${v.participant.experience}\nPreferences: ${v.registration.preferences.map(key => event.categories.find(c => c.id === key)?.name ?? key).join(", ")}\nPayment reference: ${v.registration.payment_reference}\nDelegate fee: ${event.currency} ${event.fee}\n${v.allocation ? `Committee / category: ${v.allocation.committee}\nPortfolio: ${v.allocation.portfolio}` : "Allocation: pending organiser review"}\nEvent: ${event.title}\nDate: ${emailDate(event.date)}\nVenue: ${event.venue}\n\nYour E-ID card will be sent separately to this email address at a later date. No E-ID card has been issued with this confirmation.\n\nValora Foundation`,
     { registration_id: id });
 }
 export function allocate(

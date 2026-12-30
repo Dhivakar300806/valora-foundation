@@ -9,8 +9,8 @@ export default function DelegateVerifyInvalidPage() {
       <span className="micro-label">LINK EXPIRED</span>
       <h1>This sign-in link isn’t valid.</h1>
       <p>
-        It may have expired or already been used. Request a new sign-in link
-        to continue.
+        Sign-in links work for 1 hour. Request a new one and open the most
+        recent email to continue.
       </p>
       <Link href="/delegate/login" className="button button-primary">
         Request a new link →

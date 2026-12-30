@@ -26,6 +26,7 @@ var ValoraDomain = (() => {
     DomainError: () => DomainError,
     adminCommand: () => adminCommand,
     allocate: () => allocate,
+    audit: () => audit,
     capturedPaymentSchema: () => capturedPaymentSchema,
     claimEmail: () => claimEmail,
     commandSchema: () => commandSchema,
@@ -33,7 +34,9 @@ var ValoraDomain = (() => {
     createDelegationRegistrations: () => createDelegationRegistrations,
     createRegistration: () => createRegistration,
     createVolunteer: () => createVolunteer,
+    delegateViews: () => delegateViews,
     emptyState: () => emptyState,
+    findEvent: () => findEvent,
     finishEmail: () => finishEmail,
     managedEventCommand: () => managedEventCommand,
     managedEventCommandSchema: () => managedEventCommandSchema,
@@ -80,6 +83,13 @@ var ValoraDomain = (() => {
       outbox: [],
       volunteers: [],
       managed_events: [],
+      presiding_officers: [],
+      committee_sessions: [],
+      documents: [],
+      evaluations: [],
+      reimbursements: [],
+      uploads: [],
+      notifications: [],
       counters: {},
       rateLimits: {},
       matrices: {}
@@ -208,6 +218,14 @@ var ValoraDomain = (() => {
       credential: state.credentials.find((c) => c.registration_id === id)
     };
   }
+  function delegateViews(state, email2) {
+    const normalized = email2.trim().toLowerCase();
+    const participant = state.participants.find(
+      (p) => p.email.toLowerCase() === normalized
+    );
+    if (!participant) return [];
+    return state.registrations.filter((r) => r.participant_id === participant.participant_id).map((r) => view(state, r.registration_id)).sort((a, b) => b.registration.created_at.localeCompare(a.registration.created_at));
+  }
   function audit(state, runtime, action, id, actor, detail = "") {
     state.audit.push({
       id: runtime.uuid(),
@@ -217,6 +235,11 @@ var ValoraDomain = (() => {
       at: runtime.now(),
       detail
     });
+  }
+  var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function emailDate(iso) {
+    const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+    return `${day} ${months[month - 1]} ${year}`;
   }
   function email(state, runtime, id, to, subject, body, meta = {}) {
     if (!state.outbox.some((m) => m.id === id))
@@ -318,7 +341,7 @@ Email: ${participant.email}
 Phone: ${participant.phone}
 Experience: ${participant.experience}
 Preferences: ${registration.preferences.map((id) => event.categories.find((c) => c.id === id)?.name ?? id).join(", ")}
-Event date: ${event.date}
+Event date: ${emailDate(event.date)}
 Venue: ${event.venue}. Your E-ID card will be sent separately to this email address at a later date.
 
 Valora Foundation`,
@@ -382,7 +405,7 @@ Valora E-ID: ${credential.credential_id}
 Open and print your delegate card: ${appUrl}/id/${credential.token}
 
 Event: ${event.title}
-Date: ${event.date}
+Date: ${emailDate(event.date)}
 Venue: ${event.venue}
 
 Keep this private link safe. Your QR shares only the name and event allocation needed for verification.
@@ -415,7 +438,7 @@ Delegate fee: ${event.currency} ${event.fee}
 ${v.allocation ? `Committee / category: ${v.allocation.committee}
 Portfolio: ${v.allocation.portfolio}` : "Allocation: pending organiser review"}
 Event: ${event.title}
-Date: ${event.date}
+Date: ${emailDate(event.date)}
 Venue: ${event.venue}
 
 Your E-ID card will be sent separately to this email address at a later date. No E-ID card has been issued with this confirmation.

@@ -128,7 +128,7 @@ export default function Mun2027() {
       <section className="section initiatives-section">
         <div className="container">
           <SectionHeading eyebrow="CONTACT" title="Get in touch." />
-          <div className="mun-contact-grid">
+          <div id="contact" className="mun-contact-grid">
             {mun2027.contacts.map((c) => (
               <div className="mun-contact-card" key={c.name}>
                 <strong>{c.name}</strong>

@@ -58,7 +58,21 @@ export function createPostgresStore(url: string, environment: "test" | "live" = 
     return row.hits <= limit;
   }
 
-  return { read, transact, rateLimit, close: () => sql.end({ timeout: 5 }) };
+  async function saveUpload(id: string, bytes: Buffer) {
+    await sql`
+      insert into valora_private.uploads (environment, id, bytes)
+      values (${environment}, ${id}, ${bytes})
+    `;
+  }
+
+  async function readUpload(id: string): Promise<Buffer | null> {
+    const [row] = await sql<{ bytes: Buffer }[]>`
+      select bytes from valora_private.uploads where environment = ${environment} and id = ${id}
+    `;
+    return row?.bytes ?? null;
+  }
+
+  return { read, transact, rateLimit, saveUpload, readUpload, close: () => sql.end({ timeout: 5 }) };
 }
 
 let store: ReturnType<typeof createPostgresStore> | undefined;

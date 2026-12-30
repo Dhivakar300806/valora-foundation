@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { events } from "../src/data/events";
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { createHash, randomUUID } from "node:crypto";
@@ -225,12 +226,14 @@ test("actual Apps Script adapter imports, verifies, allocates, projects and issu
   assert.equal(paid.data.credential.credential_id, "VM26-00001");
   assert.equal(h.sheets.get("Participants")!.rows.length, 2);
   assert.equal(h.sheets.get("Allocations")!.rows.length, 2);
-  assert.equal(h.sheets.get("Portfolios")!.rows.length, 181);
+  assert.equal(h.sheets.get("Portfolios")!.rows.length, 1 + events.flatMap(e => e.categories.flatMap(c => c.portfolios)).length);
   const checked = h.call("verify", {
     token: paid.data.credential.token,
     id: "VM26-00001",
   });
-  assert.equal(checked.data.status, "ACTIVE");
+  // The adapter uses the real clock, so the expected status depends on today's date.
+  const ends = events.find((e) => e.id === "valora-mun-2026")!.validUntil;
+  assert.equal(checked.data.status, new Date() > new Date(ends) ? "EXPIRED" : "ACTIVE");
   assert.equal("email" in checked.data, false);
   assert.equal(
     h.call("command", {
@@ -283,6 +286,7 @@ test("failure before snapshot commit leaves the previous version authoritative",
 test("form submit trigger maps external fields and is idempotent", () => {
   const h = harness();
   h.context.setupValora();
+  h.props.set("FORM_EVENT_ID", "valora-mun-2026");
   h.props.set("EMAIL_WORKER_URL", "https://valora.example/api/email/process");
   h.props.set("EMAIL_WORKER_SECRET", "w".repeat(64));
   const values: Record<string, string> = {

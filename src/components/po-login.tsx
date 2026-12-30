@@ -17,7 +17,7 @@ export function PoLogin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: fields.get("email") }),
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(data.error);
       setSent(true);
     } catch (err) {
@@ -36,8 +36,12 @@ export function PoLogin() {
         <h1>Almost there.</h1>
         <p>
           If that email is a registered presiding officer, a sign-in link is
-          on its way. It expires in 15 minutes.
+          on its way. It works for 1 hour. Check your spam folder if it doesn’t
+          arrive.
         </p>
+        <Button type="button" onClick={() => setSent(false)}>
+          Try again or use another email
+        </Button>
       </div>
     );
   return (

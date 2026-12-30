@@ -34,6 +34,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 }
 async function serve(id: string, filename: string, mimetype: string) {
   const bytes = await readUploadBytes(id);
+  if (!bytes)
+    return NextResponse.json({ error: "This file is no longer available. Please upload it again." }, { status: 404 });
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       "Content-Type": mimetype,

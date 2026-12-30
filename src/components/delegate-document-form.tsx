@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { UploadCloud } from "lucide-react";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
 const TYPES: { value: string; label: string }[] = [
   { value: "POSITION_PAPER", label: "Position paper" },
   { value: "WORKING_PAPER", label: "Working paper" },
@@ -27,6 +28,12 @@ export function DelegateDocumentForm({
     setBusy(true);
     setError("");
     const fields = new FormData(e.currentTarget);
+    const file = fields.get("file");
+    if (file instanceof File && file.size > MAX_UPLOAD_BYTES) {
+      setError(`Files must be ${MAX_UPLOAD_LABEL} or smaller. You can add a link instead.`);
+      setBusy(false);
+      return;
+    }
     fields.set("event_id", eventId);
     fields.set("committee_id", committeeId);
     fields.set("registration_id", registrationId);
@@ -35,7 +42,7 @@ export function DelegateDocumentForm({
         method: "POST",
         body: fields,
       });
-      const data = await r.json();
+      const data = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(data.error);
       (e.target as HTMLFormElement).reset();
       setOpen(false);
@@ -73,7 +80,7 @@ export function DelegateDocumentForm({
         <input name="link" type="url" placeholder="https://" />
       </label>
       <label>
-        Attach a file (PDF, Word, image — optional, max 8MB)
+        Attach a file (PDF, Word, image — optional, max {MAX_UPLOAD_LABEL})
         <input name="file" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" />
       </label>
       {error && <div className="form-error" role="alert">{error}</div>}

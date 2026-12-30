@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { DomainError } from "./domain";
 import { issueSignedToken, readSignedToken } from "./security";
 const cookieName = "valora-po";
-const LOGIN_TTL = 15 * 60 * 1000;
+const LOGIN_TTL = 60 * 60 * 1000;
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 function secret() {
   const s = process.env.SESSION_SECRET;

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
 import { Play, Pause, RotateCcw, ArrowRight, Check, X, FileText } from "lucide-react";
 import type { CommitteeSession, DelegateDocument, Evaluation, EvaluationScores, ReimbursementItem } from "@/lib/models";
 
@@ -362,10 +363,12 @@ export function PoWorkspace({
                     items.map(async (item, i) => {
                       const f = receiptFiles[i];
                       if (!f) return item;
+                      if (f.size > MAX_UPLOAD_BYTES)
+                        throw Error(`Receipts must be ${MAX_UPLOAD_LABEL} or smaller.`);
                       const fd = new FormData();
                       fd.set("file", f);
                       const r = await fetch("/api/po/upload-receipt", { method: "POST", body: fd });
-                      const data = await r.json();
+                      const data = await r.json().catch(() => ({}));
                       if (!r.ok) throw Error(data.error ?? "Could not upload receipt.");
                       return { ...item, receiptFileId: data.fileId as string };
                     })
